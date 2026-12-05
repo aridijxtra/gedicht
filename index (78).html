@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sinterklaasgedichtenmachine</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fraunces@5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/fraunces@5/700.css">
+<style>
+  :root {
+    --rood: #b3141c;
+    --donkerrood: #7a0d12;
+    --goud: #d9a521;
+    --papier: #fbf4e4;
+    --inkt: #2b1d14;
+    --zacht: #6b5a4c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Fraunces", Georgia, serif;
+    color: var(--inkt);
+    background:
+      radial-gradient(circle at 20% 10%, rgba(217,165,33,.18) 0 2px, transparent 3px) 0 0 / 46px 46px,
+      linear-gradient(160deg, var(--rood), var(--donkerrood));
+    min-height: 100vh;
+  }
+  header { text-align: center; color: #fff; padding: 2.2rem 1rem 1rem; }
+  header h1 { margin: 0; font-size: clamp(1.8rem, 5vw, 2.8rem); font-weight: 700; letter-spacing: .5px; }
+  header p { margin: .4rem 0 0; color: #f6dca0; }
+  main {
+    max-width: 980px; margin: 0 auto; padding: 1rem;
+    display: grid; grid-template-columns: 320px 1fr; gap: 1.2rem; align-items: start;
+  }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+  .paneel {
+    background: #fff; border-radius: 14px; padding: 1.2rem;
+    box-shadow: 0 10px 30px rgba(0,0,0,.25);
+  }
+  label { display: block; font-weight: 700; margin: .9rem 0 .35rem; }
+  label:first-child { margin-top: 0; }
+  input[type=text], select {
+    width: 100%; padding: .6rem .7rem; font: inherit; font-size: 1rem;
+    border: 2px solid #e6d9c2; border-radius: 8px; background: #fffdf8;
+  }
+  input[type=text]:focus, select:focus { outline: none; border-color: var(--goud); }
+  .hint { font-size: .85rem; color: var(--zacht); margin: .2rem 0 0; }
+  .vinkjes { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem .6rem; }
+  .vinkjes label { font-weight: 400; margin: 0; display: flex; gap: .4rem; align-items: center; cursor: pointer; font-size: .95rem; }
+  label.schakel { display: flex; gap: .45rem; align-items: center; cursor: pointer; }
+  button {
+    font: inherit; cursor: pointer; border: none; border-radius: 999px;
+    padding: .7rem 1.1rem; font-weight: 700;
+  }
+  .hoofdknop { width: 100%; margin-top: 1.2rem; background: var(--rood); color: #fff; font-size: 1.1rem; }
+  .hoofdknop:hover { background: var(--donkerrood); }
+  .gedicht {
+    background: var(--papier);
+    border: 3px double var(--goud);
+    padding: 2rem 2.2rem; position: relative;
+  }
+  .gedicht h2 { margin: 0 0 1.2rem; text-align: center; color: var(--rood); font-size: 1.5rem; }
+  .couplet { position: relative; margin: 0 0 1.2rem; padding: .3rem .5rem; border-radius: 8px; line-height: 1.65; font-size: 1.08rem; transition: background .2s; }
+  .couplet:hover { background: rgba(217,165,33,.13); }
+  .couplet .wissel {
+    position: absolute; right: -.4rem; top: .2rem;
+    background: #fff; border: 1px solid #e6d9c2; color: var(--rood);
+    padding: .25rem .55rem; font-size: .8rem; opacity: 0; transition: opacity .2s;
+  }
+  .couplet:hover .wissel, .couplet .wissel:focus { opacity: 1; }
+  @media (hover: none) { .couplet .wissel { opacity: .8; } }
+  .ondertekening { text-align: right; font-style: italic; color: var(--zacht); margin-top: .5rem; }
+  .leeg { text-align: center; color: var(--zacht); padding: 3rem 1rem; }
+  .acties { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: center; margin-top: 1rem; }
+  .acties button { background: var(--goud); color: var(--inkt); }
+  .acties button:hover { filter: brightness(1.08); }
+  .melding { text-align: center; color: #1f7a3a; height: 1.2rem; margin-top: .5rem; font-size: .9rem; }
+  footer { text-align: center; color: #f6dca0; font-size: .85rem; padding: 1.5rem 1rem 2rem; }
+  @media print {
+    body { background: #fff; }
+    header, .instellingen, .acties, .melding, footer, .wissel { display: none !important; }
+    main { display: block; }
+    .paneel { box-shadow: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎁 Sinterklaasgedichtenmachine</h1>
+  <p>Vul een naam in, kies wat eigenschappen en laat de Sint rijmen.</p>
+</header>
+
+<main>
+  <section class="paneel instellingen">
+    <label for="naam">Voor wie is het gedicht?</label>
+    <input type="text" id="naam" placeholder="Bijv. Sanne" maxlength="30">
+
+    <label>Wat past bij deze persoon?</label>
+    <div class="vinkjes" id="eigenschappen"></div>
+    <p class="hint">Niets aangevinkt? Dan kiest de Sint zelf iets. Bij meer vinkjes kiest hij er willekeurig twee.</p>
+
+    <label for="cadeau">Wat voor cadeau is het?</label>
+    <select id="cadeau"></select>
+
+    <label class="schakel"><input type="checkbox" id="stout" checked> 🔞 Ondeugende versie (18+)</label>
+    <p class="hint">Uitvinken voor de nette versie.</p>
+
+    <label for="afzender">Ondertekening</label>
+    <input type="text" id="afzender" value="Sint en Piet" maxlength="40">
+
+    <button class="hoofdknop" id="maak">✨ Maak een gedicht</button>
+  </section>
+
+  <section class="paneel gedicht" id="gedicht">
+    <div class="leeg">Hier verschijnt je gedicht.<br>Druk op <strong>Maak een gedicht</strong>.</div>
+  </section>
+</main>
+
+<div class="acties" id="acties" hidden>
+  <button id="opnieuw">🎲 Nog een keer</button>
+  <button id="kopieer">📋 Kopieer</button>
+  <button id="print">🖨️ Print</button>
+</div>
+<div class="melding" id="melding"></div>
+
+<footer>Tip: ga met je muis over een couplet en klik op 🔄 om alleen dat stukje te vervangen.</footer>
+
+<script>
+/* =====================================================================
+   DE VERZEN
+   Elk couplet is een lijstje van 4 regels. {naam} wordt vervangen door
+   de ingevulde naam. Zet {naam} liever niet aan het eind van een regel,
+   anders klopt het rijm niet meer.
+   Wil je meer variatie? Voeg gewoon couplets toe aan een lijst.
+   ===================================================================== */
+const VERZEN = {
+  opening: [
+    ["Sinterklaas zat laatst met Piet aan tafel,",
+     "ze aten pepernoten en een warme wafel.",
+     "\"Piet,\" zei de Sint, \"pak je pen en je blad,",
+     "want voor {naam} heb ik nog iets op m'n lat!\""],
+    ["Het is weer december, de Sint is in het land,",
+     "met zijn grote boek en zijn staf in de hand.",
+     "Hij bladerde rustig van voor naar achter,",
+     "en bij {naam} werd zijn glimlach steeds zachter."],
+    ["De stoomboot ligt weer in Nederland gemeerd,",
+     "en Sint heeft dit jaar heel wat geleerd.",
+     "Want over {naam}, zo vertellen de Pieten,",
+     "valt er dit jaar heel wat te genieten!"],
+    ["Op het dak klinkt getrappel, wie zou dat zijn?",
+     "Het is Amerigo, de schimmel, zo fijn!",
+     "Sint stapt eraf en kijkt even goed rond,",
+     "tot hij eindelijk het huis van {naam} vond."]
+  ],
+
+  eigenschappen: {
+    snoep: { label: "Lekkerbek", verzen: [
+      ["Als er ergens snoep ligt, ruikt {naam} het meteen,",
+       "en vóór je het weet is de hele zak heen.",
+       "Piet miste zijn taaitaai, wel twintig of meer,",
+       "de kruimels bij {naam} verraadden het weer!"],
+      ["Een taartje, een koekje, een reep chocola,",
+       "{naam} zegt nooit nee, maar altijd: \"Ja, ja!\"",
+       "Sint vraagt zich af, met een frons op zijn kop:",
+       "waar laat {naam} het, raakt de ruimte nooit op?"]
+    ]},
+    sport: { label: "Sportief", verzen: [
+      ["{naam} is sportief, en dat al heel lang,",
+       "voor een rondje van tien kilometer niet bang.",
+       "Sint zou best mee willen, maar ach, met zijn baard,",
+       "blijft hij liever zitten op zijn trouwe paard."],
+      ["Op de fiets, in het zwembad, of rennend door 't bos,",
+       "{naam} gaat er altijd vol energie op los.",
+       "Piet deed eens mee, maar na één rondje al,",
+       "lag hij uitgeteld als een zak in de stal."]
+    ]},
+    laat: { label: "Altijd te laat", verzen: [
+      ["Op tijd zijn is lastig, dat weet {naam} best,",
+       "die komt altijd binnen ná alle rest.",
+       "Sint kwam dit jaar vroeg, want hij weet het wel:",
+       "anders is {naam} er nog niet bij de bel!"],
+      ["De trein is vertrokken, de bus reed al weg,",
+       "\"Te laat?\" zegt {naam}, \"nee hoor, gewoon pech!\"",
+       "Sint heeft gerekend, met potlood en papier:",
+       "{naam} is per jaar wel een week te laat hier!"]
+    ]},
+    telefoon: { label: "Altijd op de telefoon", verzen: [
+      ["Met je neus in je scherm, zo zien we je vaak,",
+       "scrollen en appen, dat is jouw grootste vermaak.",
+       "Sint wilde je bellen, maar de lijn was bezet,",
+       "want {naam} zat te appen, tot diep in bed."],
+      ["Is de batterij leeg, dan is {naam} van slag,",
+       "zonder oplader red je het geen dag.",
+       "Daarom zegt Sint, met een knipoog erbij:",
+       "leg dat ding eens weg, en kijk eens naar mij!"]
+    ]},
+    slaap: { label: "Slaapkop", verzen: [
+      ["Als {naam} slaapt, dan slaapt het ook goed,",
+       "geen donder of bliksem die daar iets aan doet.",
+       "Piet viel door de schoorsteen, met een enorme bonk,",
+       "maar {naam} sliep rustig door en snurkte: \"Ronk!\""],
+      ["Om negen uur 's ochtends, dan is het nog nacht,",
+       "zo heeft {naam} het tenminste altijd gedacht.",
+       "Sint liet je maar liggen, hij dacht: \"Laat maar gaan,",
+       "dit pakje vindt {naam} wel... bij het opstaan.\""]
+    ]},
+    rommel: { label: "Rommelkont", verzen: [
+      ["De kamer van {naam}, dat is me een feest,",
+       "daar is al in jaren geen stofzuiger geweest.",
+       "Piet zocht naar je schoen, maar vond tussen de troep:",
+       "drie sokken, een boterham en een kom oude soep."],
+      ["Opruimen, {naam}, is niet echt jouw talent,",
+       "dat weet iedereen die jouw kamer kent.",
+       "Sint kwam binnen en struikelde bijna, oei,",
+       "over een berg rommel die nog steeds groeit!"]
+    ]},
+    koken: { label: "Kookt graag", verzen: [
+      ["{naam} kookt graag, en dat ruik je meteen,",
+       "de geur van iets lekkers trekt door de straat heen.",
+       "Zelfs Sint kwam even proeven, zomaar uit het niets,",
+       "en riep toen: \"Mmm, {naam}, dit is echt iets!\""],
+      ["Een stoofpot, een taart of een pan vol met soep,",
+       "{naam} kookt zo lekker voor de hele groep.",
+       "Piet vraagt of hij in de keuken mag staan,",
+       "maar dan moet de afwas wel eerst zijn gedaan!"]
+    ]},
+    gamer: { label: "Gamer", verzen: [
+      ["Met de controller in de hand, zo zit {naam} daar,",
+       "level na level, het hele jaar.",
+       "Sint vroeg: \"Kom je eten?\", maar kreeg geen gehoor,",
+       "want {naam} riep alleen: \"Nog één potje, en door!\""],
+      ["Als {naam} gamet, dan staat de wereld stil,",
+       "al roep je nog zo hard, al geef je een gil.",
+       "Piet speelde eens mee, maar dat liep niet goed af,",
+       "hij verloor elke ronde, wat een enorme straf!"]
+    ]},
+    klets: { label: "Kletskous", verzen: [
+      ["Als {naam} begint te kletsen, dan stopt het niet meer,",
+       "over dit en over dat, en dan nóg een keer.",
+       "Sint wilde iets zeggen, maar kwam er niet tussen,",
+       "dus schreef hij dit gedicht, met de hartelijkste kussen."],
+      ["Bellen met {naam}? Neem een stoel en wat thee,",
+       "want een kort gesprekje, dat zit er niet in, nee.",
+       "Piet belde eens even, zo rond etenstijd,",
+       "en was pas om middernacht de telefoon weer kwijt."]
+    ]}
+  },
+
+  tussenstuk: [
+    ["Piet heeft het druk, hij moet zoveel doen,",
+     "pakjes inpakken en snoepjes in de schoen.",
+     "Maar voor {naam} maakte hij even wat tijd,",
+     "en pakte dit in met de grootste nauwkeurigheid."],
+    ["Sint dacht heel lang na, hij krabde zijn baard:",
+     "wat is er voor {naam} nu echt iets waard?",
+     "Hij overlegde met Piet, ze dachten hard na,",
+     "en toen riepen ze samen: \"Ja, dít is het, ha!\""],
+    ["Op het dak, in de kou, met de wind om zijn oor,",
+     "zat Piet te puzzelen, het hele uur door.",
+     "\"Wat geven we {naam}?\", vroeg hij aan de Sint,",
+     "\"Iets wat {naam} heel leuk en bijzonder vindt!\""]
+  ],
+
+  cadeau: {
+    verrassing: { label: "Zeg ik lekker niet (verrassing)", verzen: [
+      ["Wat er in dit pakje zit, dat verklapt Sint niet,",
+       "dat is een geheimpje van hem en van Piet.",
+       "Dus scheur het papier eraf, kijk maar gauw,",
+       "Sint hoopt dat het bevalt, want het is speciaal voor jou!"]
+    ]},
+    lekkers: { label: "Iets lekkers", verzen: [
+      ["In dit pakje zit iets, dat ruik je al gauw:",
+       "iets lekkers, iets zoets, speciaal voor jou.",
+       "Maar eet het niet allemaal op in één keer,",
+       "want dan heb je morgen buikpijn, en niets meer!"]
+    ]},
+    lezen: { label: "Iets om te lezen", verzen: [
+      ["Wat hier in zit, is goed voor je hoofd,",
+       "want lezen is leuk, dat wordt je beloofd.",
+       "Dus kruip op de bank, met een deken erbij,",
+       "en lees maar lekker, dan is Sint ook blij."]
+    ]},
+    huis: { label: "Iets voor in huis", verzen: [
+      ["Dit pakje, {naam}, is iets voor in huis,",
+       "zodat je het nog fijner hebt, lekker thuis.",
+       "Zet het op een plekje waar iedereen 't ziet,",
+       "en denk dan eens even aan Sint en aan Piet!"]
+    ]},
+    kleding: { label: "Iets om aan te trekken", verzen: [
+      ["Het wordt al wat kouder, de winter komt eraan,",
+       "dus iets om aan te trekken, als je naar buiten wilt gaan.",
+       "Of het past? Ach, dat zien we straks wel,",
+       "Piet heeft gemeten... al ging dat wat snel!"]
+    ]},
+    spel: { label: "Iets om mee te spelen", verzen: [
+      ["Verveel je je weleens op een regenachtige dag?",
+       "Pak dan dit pakje erbij, en ik hoor al je lach.",
+       "Speel het met anderen, aan tafel of op de grond,",
+       "en wie er verliest... die trakteert in het rond!"]
+    ]}
+  },
+
+  afsluiting: [
+    ["Zo, dat was het dan, Sint legt de pen neer,",
+     "en Piet zadelt de schimmel, op naar de volgende keer.",
+     "Een fijne pakjesavond, {naam}, geniet ervan,",
+     "met heel veel groeten van de Goedheiligman!"],
+    ["Sint moet nu weer verder, het wordt al laat,",
+     "Amerigo staat al te trappelen op straat.",
+     "Veel plezier met je pakje, en tot volgend jaar,",
+     "dan staan Sint en Piet weer voor {naam} klaar!"],
+    ["Dit was het gedichtje, het is nu gedaan,",
+     "Sint en Piet moeten weer verder gaan.",
+     "Maar één ding, {naam}, dat weet je nu wel:",
+     "je bent een topper, en dat zeg ik niet snel!"]
+  ]
+};
+
+/* =====================================================================
+   ONDEUGENDE VERSIE (18+)
+   Zelfde opbouw en sleutels als hierboven; elk couplet bevat minstens
+   één van: dikke lul, vagina, neuken, kut, anus, kont, billen, schaamlippen.
+   ===================================================================== */
+const VERZEN_STOUT = {
+  opening: [
+    ["Sinterklaas zat laatst met Piet aan tafel,",
+     "ze aten pepernoten en een warme wafel.",
+     "\"Piet,\" zei de Sint, en hij krabde zijn kont,",
+     "\"voor {naam} is er iets, kijk eens wat ik vond!\""],
+    ["Het is weer december, de Sint is in het land,",
+     "met zijn mijter op en zijn staf in de hand.",
+     "Hij zit op zijn schimmel, al doen zijn billen zeer,",
+     "want voor {naam} rijdt hij graag nog een keer."],
+    ["De stoomboot ligt aan, wat een kutweer is het weer,",
+     "de Sint werd zeeziek, wel twintig keer of meer.",
+     "Maar voor {naam} stapt hij toch fluitend aan wal,",
+     "met een pakje, een rijm en een dikke lul... eh, sjaal!"]
+  ],
+
+  eigenschappen: {
+    snoep: { verzen: [
+      ["Als er ergens snoep ligt, ruikt {naam} het meteen,",
+       "en vóór je het weet is de hele zak heen.",
+       "Al die pepernoten gaan niet naar je mond,",
+       "maar zo rechtstreeks door naar je dikke kont!"],
+      ["Een taartje, een koekje, een reep chocola,",
+       "{naam} zegt nooit nee, maar altijd: \"Ja, ja!\"",
+       "Sint ziet het al komen, het blijft niet bij willen:",
+       "straks past je broek niet meer om je billen."]
+    ]},
+    sport: { verzen: [
+      ["{naam} is sportief, en dat al heel lang,",
+       "voor een rondje van tien kilometer niet bang.",
+       "Je traint je billen strak, je zweet als een rund,",
+       "zodat je er straks walnoten mee kraken kunt."],
+      ["Op de fiets, in het zwembad, of rennend door 't bos,",
+       "{naam} gaat er altijd vol energie op los.",
+       "Piet fietste eens mee, maar na één rondje al,",
+       "lag hij met een pijnlijke anus in de stal."]
+    ]},
+    laat: { verzen: [
+      ["Op tijd zijn is lastig, dat weet {naam} best,",
+       "die komt altijd binnen ná alle rest.",
+       "Sint zat al een uur te wachten op z'n kont,",
+       "tot {naam} eindelijk de voordeur vond."],
+      ["De trein is vertrokken, de bus reed al weg,",
+       "\"Te laat?\" zegt {naam}, \"nee hoor, gewoon pech!\"",
+       "Sint mompelt: \"Kut, dat hoor ik nou elk jaar,",
+       "zet toch eens een wekker, dan ben je op tijd klaar!\""]
+    ]},
+    telefoon: { verzen: [
+      ["Met je neus in je scherm, zo zien we je vaak,",
+       "scrollen en appen, dat is jouw grootste vermaak.",
+       "Je appt zelfs op de wc, met je billen bloot,",
+       "Sint zag het en riep: \"Is dat nou zo'n nood?\""],
+      ["Is de batterij leeg, dan is {naam} van slag,",
+       "zonder oplader red je het geen dag.",
+       "Sint zegt: \"Leg dat kutding weg, al is het maar even,",
+       "er is echt nog meer dan je telefoon in het leven!\""]
+    ]},
+    slaap: { verzen: [
+      ["Als {naam} slaapt, dan slaapt het ook goed,",
+       "geen donder of bliksem die daar iets aan doet.",
+       "Piet viel door de schoorsteen, recht op je kont,",
+       "maar {naam} snurkte door, met een wijd open mond."],
+      ["Om negen uur 's ochtends, dan is het nog nacht,",
+       "zo heeft {naam} het tenminste altijd gedacht.",
+       "Je droomt daar van neuken, en dat hoor je ook goed:",
+       "de buren denken al dat je een feestje doet."]
+    ]},
+    rommel: { verzen: [
+      ["De kamer van {naam}, dat is me een feest,",
+       "daar is al in jaren geen stofzuiger geweest.",
+       "Het stinkt er naar kont, naar sokken en soep,",
+       "Piet viel bijna flauw tussen al die troep."],
+      ["Opruimen, {naam}, is niet echt jouw talent,",
+       "dat weet iedereen die jouw kamer kent.",
+       "Sint stapte naar binnen en riep meteen: \"Kut!",
+       "Hier ligt meer rommel dan in een hele put!\""]
+    ]},
+    koken: { verzen: [
+      ["{naam} kookt graag, en dat ruik je meteen,",
+       "de geur van iets lekkers trekt door de straat heen.",
+       "Er is maar één ding fijner dan staan in de keuken,",
+       "en dat is, zegt {naam}, na het eten... lekker neuken!"],
+      ["Een stoofpot, een taart of een pan vol met soep,",
+       "{naam} kookt zo lekker voor de hele groep.",
+       "Maar na jouw chili, zo zegt iedereen,",
+       "raast er een storm door je anus heen."]
+    ]},
+    gamer: { verzen: [
+      ["Met de controller in de hand, zo zit {naam} daar,",
+       "level na level, het hele jaar.",
+       "Je billen zijn plat van het zitten, zo zit dat:",
+       "je stoel heeft inmiddels de vorm van je gat."],
+      ["Als {naam} gamet, dan staat de wereld stil,",
+       "al roep je nog zo hard, al geef je een gil.",
+       "Er is maar één woord dat we dan nog horen:",
+       "\"KUT!\", als {naam} weer eens heeft verloren."]
+    ]},
+    klets: { verzen: [
+      ["Als {naam} begint te kletsen, dan stopt het niet meer,",
+       "over dit en over dat, en dan nóg een keer.",
+       "Over werk, over buren, over wie wie wil neuken,",
+       "je kletst nog door als we opruimen in de keuken."],
+      ["Bellen met {naam}? Neem een stoel en wat thee,",
+       "want een kort gesprekje, dat zit er niet in, nee.",
+       "Je mond staat nooit stil, het gaat maar door en door,",
+       "en soms praat je gewoon uit je kont, sorry hoor!"]
+    ]}
+  },
+
+  tussenstuk: [
+    ["Piet heeft het druk, hij moet zoveel doen,",
+     "pakjes inpakken en snoepjes in de schoen.",
+     "Hij werkt zich te pletter, hij zweet uit zijn kont,",
+     "maar voor {naam} ging hij nog één keer rond."],
+    ["Sint dacht heel lang na, hij krabde zijn baard:",
+     "wat is er voor {naam} nu echt iets waard?",
+     "Een vibrator, een string, een boek over de vagina?",
+     "Nee, iets netters, Piet, en snel, uit China!"],
+    ["Op het dak, in de kou, met de wind om zijn oor,",
+     "zat Piet te puzzelen, het hele uur door.",
+     "Zijn billen bevroren, zijn neus werd al rood,",
+     "\"Voor {naam},\" zei hij, \"is dit offer niet te groot!\""]
+  ],
+
+  cadeau: {
+    verrassing: { verzen: [
+      ["Wat er in dit pakje zit, dat verklapt Sint niet,",
+       "dat is een geheimpje van hem en van Piet.",
+       "Het is geen dikke lul, en ook geen paar billen,",
+       "maar wel iets waarvan je straks staat te gillen!"]
+    ]},
+    lekkers: { verzen: [
+      ["In dit pakje zit iets, dat ruik je al gauw:",
+       "iets lekkers, iets zoets, speciaal voor jou.",
+       "Maar eet het niet allemaal op in één keer,",
+       "want anders doet morgen je anus zo zeer!"]
+    ]},
+    lezen: { verzen: [
+      ["Wat hier in zit, is goed voor je hoofd,",
+       "want lezen is leuk, dat wordt je beloofd.",
+       "Het is geen boek over neuken, hoe jammer misschien,",
+       "maar lees het toch maar, dan zul je het wel zien."]
+    ]},
+    huis: { verzen: [
+      ["Dit pakje, {naam}, is iets voor in huis,",
+       "zodat je het nog fijner hebt, lekker thuis.",
+       "Maar zet het niet op de bank, waar je kont altijd zit,",
+       "want dan is het morgen al plat, en dat is shit!"]
+    ]},
+    kleding: { verzen: [
+      ["Het wordt al wat kouder, de winter komt eraan,",
+       "dus iets om aan te trekken, als je naar buiten wilt gaan.",
+       "Anders bevriezen je billen, zo zegt de Sint,",
+       "en je schaamlippen of ballen, in die ijskoude wind!"]
+    ]},
+    spel: { verzen: [
+      ["Verveel je je weleens op een regenachtige dag?",
+       "Pak dan dit pakje erbij, en ik hoor al je lach.",
+       "Het is geen spelletje neuken, dat zeg ik je eerlijk,",
+       "maar wie verliest, laat zijn billen zien... heerlijk!"]
+    ]}
+  },
+
+  afsluiting: [
+    ["Zo, dat was het dan, Sint legt de pen neer,",
+     "zijn kont doet pijn van het zitten, zijn rug doet zeer.",
+     "Een fijne pakjesavond, {naam}, geniet ervan,",
+     "met heel veel groeten van de Goedheiligman!"],
+    ["Sint moet nu weer verder, het wordt al laat,",
+     "Amerigo staat al te trappelen op straat.",
+     "Veel plezier met je pakje, en tot volgend jaar,",
+     "dan staan Sint en zijn dikke kont weer voor {naam} klaar!"],
+    ["Dit was het gedichtje, het is nu gedaan,",
+     "Sint en Piet moeten weer verder gaan.",
+     "Maar één ding, {naam}, zegt Sint nog heel echt:",
+     "je bent echt geen dikke lul, je bent helemaal niet slecht!"]
+  ]
+};
+
+/* =====================================================================
+   DE MACHINE
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+let couplets = [];   // [{ pool: [...], idx: n }]
+
+// Opties vullen
+for (const [key, e] of Object.entries(VERZEN.eigenschappen)) {
+  $("eigenschappen").insertAdjacentHTML("beforeend",
+    `<label><input type="checkbox" value="${key}"> ${e.label}</label>`);
+}
+for (const [key, c] of Object.entries(VERZEN.cadeau)) {
+  $("cadeau").insertAdjacentHTML("beforeend", `<option value="${key}">${c.label}</option>`);
+}
+
+const willekeurig = n => Math.floor(Math.random() * n);
+const schud = arr => arr.map(v => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+const escape = s => s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function naam() {
+  const n = $("naam").value.trim() || "jij";
+  return n.charAt(0).toUpperCase() + n.slice(1);
+}
+
+function kiesUit(pool) { return { pool, idx: willekeurig(pool.length) }; }
+
+const set = () => $("stout").checked ? VERZEN_STOUT : VERZEN;
+
+function maakGedicht() {
+  const V = set();
+  let gekozen = [...document.querySelectorAll("#eigenschappen input:checked")].map(i => i.value);
+  if (gekozen.length === 0) gekozen = [schud(Object.keys(VERZEN.eigenschappen))[0]];
+  gekozen = schud(gekozen).slice(0, 2);
+
+  couplets = [
+    kiesUit(V.opening),
+    ...gekozen.map(k => kiesUit(V.eigenschappen[k].verzen)),
+    kiesUit(V.tussenstuk),
+    kiesUit(V.cadeau[$("cadeau").value].verzen),
+    kiesUit(V.afsluiting)
+  ];
+  toon();
+}
+
+function vervang(i) {
+  const c = couplets[i];
+  if (c.pool.length < 2) { meld("Voor dit stukje is er maar één versie 🙂"); return; }
+  let nieuw;
+  do { nieuw = willekeurig(c.pool.length); } while (nieuw === c.idx);
+  c.idx = nieuw;
+  toon();
+}
+
+function regels(c) {
+  return c.pool[c.idx].map(r => r.replaceAll("{naam}", naam()));
+}
+
+function toon() {
+  const n = escape(naam());
+  const afzender = escape($("afzender").value.trim() || "Sint en Piet");
+  let html = `<h2>Voor ${n}</h2>`;
+  couplets.forEach((c, i) => {
+    html += `<div class="couplet">${regels(c).map(escape).join("<br>")}
+      <button class="wissel" data-i="${i}" title="Vervang dit couplet">🔄</button></div>`;
+  });
+  html += `<div class="ondertekening">— ${afzender}</div>`;
+  $("gedicht").innerHTML = html;
+  $("acties").hidden = false;
+}
+
+function alsTekst() {
+  const afzender = $("afzender").value.trim() || "Sint en Piet";
+  return `Voor ${naam()}\n\n` + couplets.map(c => regels(c).join("\n")).join("\n\n") + `\n\n${afzender}`;
+}
+
+function meld(t) {
+  $("melding").textContent = t;
+  clearTimeout(meld.t);
+  meld.t = setTimeout(() => $("melding").textContent = "", 2500);
+}
+
+async function kopieer() {
+  try {
+    await navigator.clipboard.writeText(alsTekst());
+    meld("Gekopieerd! 📋");
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = alsTekst(); document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); ta.remove();
+    meld("Gekopieerd! 📋");
+  }
+}
+
+$("maak").addEventListener("click", maakGedicht);
+$("opnieuw").addEventListener("click", maakGedicht);
+$("kopieer").addEventListener("click", kopieer);
+$("print").addEventListener("click", () => window.print());
+$("naam").addEventListener("keydown", e => { if (e.key === "Enter") maakGedicht(); });
+$("naam").addEventListener("input", () => couplets.length && toon());
+$("afzender").addEventListener("input", () => couplets.length && toon());
+$("stout").addEventListener("change", () => couplets.length && maakGedicht());
+$("gedicht").addEventListener("click", e => {
+  const b = e.target.closest(".wissel");
+  if (b) vervang(+b.dataset.i);
+});
+</script>
+</body>
+</html>
